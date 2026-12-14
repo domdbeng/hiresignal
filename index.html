@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HireSignal: know who's really hiring</title>
+<meta name="description" content="HireSignal scores companies on whether they're really hiring and checks job listings for signs they're fake or ghost jobs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6fb;--ink:#111827;--mute:#4b5563;--line:#dde2ee;--card:#fff;--brand:#2448e8;--dark:#111827;--ok:#0b5c4c;--okbg:#d5f2e9;--mid:#7f4400;--midbg:#fdefd2;--bad:#9c2219;--badbg:#fde3e0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:"Space Grotesk",sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,44px)}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid #c9d1e6;background:#fff;color:#1f2a44;font-weight:600;padding:0 16px}
+button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+button.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+button:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+input,select{min-height:46px;border:1px solid #c9d1e6;border-radius:10px;padding:0 12px;width:100%;background:#fff;color:var(--ink)}
+label{display:grid;gap:4px;font-size:14px;font-weight:600;color:#374151}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+header{background:var(--dark);color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-block:12px}
+.logo{display:flex;align-items:center;gap:10px;flex:1 1 auto;font:700 22px "Space Grotesk",sans-serif}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+nav button{background:transparent;border:0;color:#d3d9e8}
+nav button[aria-current=page]{background:var(--brand);color:#fff}
+.badge{font-size:13px;color:#d3d9e8;border:1px solid #3a4560;border-radius:99px;padding:4px 12px}
+main.wrap{padding-top:48px;padding-bottom:80px}
+.lead{color:var(--mute);max-width:660px;margin:14px 0 28px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.pill{font-weight:700;font-size:13px;border-radius:99px;padding:3px 10px;display:inline-block}
+.hiring{background:var(--okbg);color:var(--ok)}.mixed{background:var(--midbg);color:var(--mid)}.back{background:var(--badbg);color:var(--bad)}
+.up{color:var(--ok);font-weight:700}.down{color:var(--bad);font-weight:700}
+.score{font:700 32px "Space Grotesk",sans-serif}
+.small{font-size:13px;color:#5b6478}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.notice{border-radius:12px;padding:12px 16px;margin-bottom:20px}
+.notice.bad{background:var(--badbg);color:#7a1f17}.notice.good{background:var(--okbg);color:#0b4a3d}.notice.info{background:#e5ebff;color:#1b2f8a}
+.result{margin-top:20px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.result .head{padding:18px 24px;color:#fff}
+.result .head p{margin:4px 0 0}
+.result .body{padding:8px 24px 20px}
+.check{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid #eceff6}
+.hidden{display:none!important}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.plans ul{padding-left:20px;display:grid;gap:8px}
+.pro{background:var(--dark);color:#fff;border:0}
+.pro li{color:#e6eaf4}
+a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;border-radius:10px;background:#7d97ff;color:#0d1430;font-weight:700;text-decoration:none;padding:0 20px;width:100%}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:center}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.tick{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.tick li::before{content:"✓ ";color:var(--ok);font-weight:700}
+.eyebrow{display:inline-block;font-size:14px;font-weight:600;color:var(--brand);background:#e5ebff;border-radius:99px;padding:4px 12px;margin-bottom:14px}
+.band{background:var(--dark);color:#fff;border-radius:20px;padding:40px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:32px}
+.stats b{display:block;font:700 clamp(40px,6vw,56px)/1 "Space Grotesk",sans-serif;color:#7d97ff;margin-bottom:8px}
+.stats span{color:#d3d9e8}
+.src{font-size:13px;color:#aab3c9;margin:28px 0 0;padding-top:20px;border-top:1px solid #2a3550}
+.steps{list-style:none;padding:0;margin:20px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;counter-reset:s}
+.steps li{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px;display:grid;gap:8px;align-content:start;counter-increment:s}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--brand);color:#fff;font-weight:700;margin-bottom:6px}
+.steps b{font:700 19px "Space Grotesk",sans-serif}
+.steps span{color:#374151}
+.faq{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:10px}
+.faq summary{font-weight:600;cursor:pointer;min-height:24px}
+.faq p{margin:10px 0 0;color:#374151}
+#v-auth > section{margin-top:88px}
+.sec-h{font-size:32px;margin-bottom:24px}
+.feat h3{font-size:19px;margin-bottom:8px}
+.feat p{color:#374151;font-size:15px;margin:0;line-height:1.55}
+.form2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.form2 .full{grid-column:1/-1}
+.plans .card{display:flex;flex-direction:column}
+.plans .card > ul{margin:0 0 24px}
+.plans .card > :last-child{margin-top:auto}
+@media(max-width:700px){
+  main.wrap{padding-top:28px;padding-bottom:56px}
+  .wrap{padding:0 18px}
+  #v-auth > section{margin-top:56px}
+  .band{padding:28px 22px}
+  .card,.steps li{padding:20px}
+  .sec-h{font-size:28px;margin-bottom:18px}
+  .form2{grid-template-columns:minmax(0,1fr)}
+  header .wrap{row-gap:6px;padding-block:10px}
+  nav{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;gap:2px;margin:0 -6px}
+  nav button{flex:none;padding:0 12px;white-space:nowrap;font-size:15px}
+  .badge{order:2}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="logo"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#7d97ff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 18v-3M9 18v-7M14 18V8M19 18V4"/></svg>HireSignal</div>
+    <nav id="nav" class="hidden" aria-label="Main">
+      <button data-view="watch">Watchlist</button>
+      <button data-view="check">Check a listing</button>
+      <button data-view="brief">Company brief</button>
+      <button data-view="up">Upgrade</button>
+    </nav>
+    <span class="badge hidden" id="planBadge"></span>
+    <button id="signOut" class="hidden" style="background:transparent;color:#d3d9e8;border-color:#3a4560">Sign out</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="flash" class="notice hidden" role="status"></div>
+
+  <!-- Signed out -->
+  <section id="v-auth" class="hidden">
+    <div class="hero">
+      <div>
+        <span class="eyebrow" style="margin-bottom:18px">For job seekers tired of applying into the void</span>
+        <h1 style="font-size:clamp(36px,6vw,58px)">Know who's really hiring before you apply.</h1>
+        <p class="lead" style="font-size:18px">HireSignal scores companies every week from layoff news, hiring announcements, earnings tone and news sentiment, and checks job listings for signs they're fake or ghost jobs.</p>
+        <ul class="tick">
+          <li>Track 5 companies free, with a weekly Hiring Reality Score</li>
+          <li>Check whether a job listing exists anywhere else online</li>
+          <li>Get interview talking points from each company's latest news</li>
+        </ul>
+      </div>
+      <div style="display:grid;gap:16px">
+        <form id="authForm" class="card" style="display:grid;gap:14px;box-shadow:0 12px 40px rgba(17,24,39,.08)">
+          <h2 style="font-size:24px">Start free in 30 seconds</h2>
+          <p class="small" style="margin:0">Enter your email and we'll send you a sign-in link. No password, no card.</p>
+          <label>Email<input id="email" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+          <button class="primary" type="submit" id="authBtn">Email me a sign-in link</button>
+          <p id="authMsg" class="small" style="margin:0" role="status"></p>
+        </form>
+        <div class="card" aria-label="Example of a HireSignal company card" style="display:grid;gap:8px">
+          <div class="row" style="justify-content:space-between"><strong style="font:700 19px 'Space Grotesk',sans-serif">Apex Cloud</strong><span class="small">Example</span></div>
+          <div class="row" style="justify-content:space-between"><span class="pill hiring">Actively hiring</span><span><span class="score">82</span><span class="small">/100</span></span></div>
+          <span class="up">▲ 6 this week</span>
+          <span class="small" style="color:#374151">Announced a new office and 300 engineering roles.</span>
+        </div>
+      </div>
+    </div>
+
+    <section class="band" aria-labelledby="whyH">
+      <h2 id="whyH" style="font-size:28px;margin-bottom:28px">The job hunt has a trust problem</h2>
+      <div class="stats">
+        <div><b>86%</b><span>of recent job seekers say they've run into a job posting they suspected was a ghost job.</span></div>
+        <div><b>58%</b><span>say they interviewed for a role they later suspected was never really open.</span></div>
+        <div><b>75,321</b><span>job cuts were announced by US employers in November 2026, the most for that month since 2022.</span></div>
+      </div>
+      <p class="src">Sources: ResumeBuilder.com Ghost Jobs Report, survey of 1,011 US adults, Aug 2026 (measures what applicants suspected, not verified fake listings); Challenger, Gray &amp; Christmas job-cuts report, Dec 2026.</p>
+    </section>
+
+    <section aria-labelledby="howH">
+      <h2 id="howH" class="sec-h">How it works</h2>
+      <ol class="steps" style="margin-top:0">
+        <li><b>Pick your companies</b><span>Add up to 5 companies you're applying to or interviewing with. Free.</span></li>
+        <li><b>Get the weekly score</b><span>Every Monday, see whether each one is Actively hiring, Mixed, or Pulling back, and what changed.</span></li>
+        <li><b>Check suspicious listings</b><span>Paste a job. We look for it on the company's careers site and major job boards, and warn you if it isn't anywhere else.</span></li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="featH">
+      <h2 id="featH" class="sec-h">Everything you need to job hunt smarter</h2>
+      <div class="grid">
+        <div class="card feat"><h3>Hiring Reality Score</h3><p>One number from layoffs, hiring news, earnings tone and sentiment, with a weekly trend.</p></div>
+        <div class="card feat"><h3>Fake-listing check</h3><p>Spot listings that don't exist anywhere else online before you spend hours applying.</p></div>
+        <div class="card feat"><h3>Interview briefs</h3><p>Three talking points from each company's latest news, ready before your call.</p></div>
+        <div class="card feat"><h3>Layoff alerts <span class="pill mixed" style="font-size:11px">Pro</span></h3><p>Hear the day a company on your list announces cuts or a hiring freeze.</p></div>
+      </div>
+    </section>
+
+    <section class="card" style="display:grid;gap:12px;text-align:center;justify-items:center;padding:40px 24px" aria-labelledby="newH">
+      <h2 id="newH" style="font-size:28px">New, and honest about it</h2>
+      <p style="margin:0;max-width:560px;color:#374151">HireSignal just launched, so there are no reviews yet. Try it free, and your feedback will shape what we build next.</p>
+      <button class="primary" type="button" id="ctaBottom" style="margin-top:8px">Be one of the first to try it</button>
+    </section>
+
+    <section style="max-width:820px" aria-labelledby="faqH">
+      <h2 id="faqH" class="sec-h">Questions</h2>
+      <details class="faq"><summary>Is a warning proof that a job is fake?</summary><p>No. It means we couldn't find the job anywhere else online, which is a common sign of a ghost or fake listing. Use it as a reason to check with the recruiter before investing hours.</p></details>
+      <details class="faq"><summary>Where do the scores come from?</summary><p>Public news about each company: layoffs, hiring announcements, earnings calls and overall news tone. The score is an estimate, not inside information.</p></details>
+      <details class="faq"><summary>Can I cancel Pro anytime?</summary><p>Yes. Pro is month to month, and you keep the free plan if you cancel.</p></details>
+    </section>
+  </section>
+
+  <!-- Watchlist -->
+  <section id="v-watch" class="hidden">
+    <h1>Your companies this week</h1>
+    <p class="lead">Scores update every Monday. Status: Actively hiring, Mixed signals, or Pulling back.</p>
+    <div class="card row" style="margin-bottom:24px;align-items:flex-end">
+      <label style="flex:1 1 260px">Add a company
+        <select id="addSel"></select>
+      </label>
+      <button class="primary" id="addBtn">Add to watchlist</button>
+      <span class="small" id="countNote" style="padding-bottom:12px"></span>
+    </div>
+    <div class="grid" id="cards"></div>
+    <p class="small" style="margin-top:20px">Early version: companies and scores shown are sample data while live news scoring is being connected.</p>
+  </section>
+
+  <!-- Check -->
+  <section id="v-check" class="hidden" style="max-width:900px">
+    <h1>Is this job real?</h1>
+    <p class="lead">Enter a listing you found. We look for it on the company's own careers site and on major job boards. If it isn't anywhere else, we'll warn you.</p>
+    <form id="checkForm" class="card form2">
+      <label>Company<input id="cCo" required placeholder="e.g. Apex Cloud"></label>
+      <label>Job title<input id="cTitle" required placeholder="e.g. Software Engineer"></label>
+      <label class="full">Link to the listing (optional)<input id="cLink" type="url" placeholder="Paste the URL where you saw it"></label>
+      <div class="row full" style="margin-top:4px">
+        <button class="primary" type="submit" id="checkBtn">Check this listing</button>
+        <span class="small">Free plan: 3 checks a month.</span>
+      </div>
+    </form>
+    <div id="checkOut"></div>
+  </section>
+
+  <!-- Brief -->
+  <section id="v-brief" class="hidden" style="max-width:1000px">
+    <button data-view="watch" style="margin-bottom:20px">← Back to watchlist</button>
+    <div id="briefOut"></div>
+  </section>
+
+  <!-- Upgrade -->
+  <section id="v-up" class="hidden" style="max-width:960px">
+    <h1>Stop applying to companies that aren't hiring.</h1>
+    <p class="lead">Pro watches every company on your list, warns you the day something changes, and keeps watching your new employer after you're hired.</p>
+    <div class="plans">
+      <div class="card"><h2 style="font-size:22px">Free</h2><p style="font-size:32px;font-weight:700;margin:10px 0 18px">$0</p>
+        <ul><li>5 companies</li><li>Weekly Hiring Reality Score</li><li>3 listing checks a month</li><li>Weekly brief for each company</li></ul>
+        <button type="button" id="freeBtn" disabled style="width:100%;min-height:48px">Your current plan</button></div>
+      <div class="card pro"><h2 style="font-size:22px">Pro</h2><p style="font-size:32px;font-weight:700;margin:10px 0 18px">$9.99<span style="font-size:16px;font-weight:400;color:#d3d9e8"> / month</span></p>
+        <ul><li>Unlimited companies</li><li>Instant layoff and hiring-freeze alerts</li><li>Unlimited fake-listing checks</li><li>Interview briefs with talking points</li><li>Before-you-accept offer report</li><li>Job security mode once you're hired</li></ul>
+        <div><a class="btn" id="buy" href="#">Upgrade to Pro</a>
+        <p id="proNote" class="hidden" style="margin:10px 0 0;color:#d3d9e8">You're on Pro. Thanks for subscribing.</p></div></div>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const SUPABASE_URL = "https://crgcypghdgwkqojkvvbs.supabase.co";
+const SUPABASE_KEY = "sb_publishable_eUV9-xjJLYZKRfRHw1W3rA__sR_GNfL";
+const PAYMENT_LINK = "https://buy.stripe.com/test_3cI3cwdsTgpW7t93wlfw400";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LABEL = {hiring:"Actively hiring", mixed:"Mixed signals", back:"Pulling back"};
+let user = null, profile = null, companies = [], watch = [], sel = null, view = "watch";
+
+function flash(msg, kind="info"){ const f=$("flash"); f.textContent=msg; f.className="notice "+kind; }
+function clearFlash(){ $("flash").className="notice hidden"; }
+
+function show(v){
+  view = v;
+  for (const s of ["auth","watch","check","brief","up"]) $("v-"+s).classList.toggle("hidden", s!==v);
+  document.querySelectorAll("#nav button").forEach(b => b.dataset.view===v ? b.setAttribute("aria-current","page") : b.removeAttribute("aria-current"));
+  if (v==="brief") renderBrief();
+  if (v==="up") renderUp();
+  window.scrollTo(0,0);
+}
+
+async function loadAll(){
+  const [{data:p},{data:c},{data:w}] = await Promise.all([
+    sb.from("profiles").select("plan").eq("id", user.id).maybeSingle(),
+    sb.from("companies").select("*").order("name"),
+    sb.from("watchlist").select("company_id").eq("user_id", user.id)
+  ]);
+  profile = p || {plan:"free"}; companies = c || []; watch = (w||[]).map(x=>x.company_id);
+  renderHeader(); renderWatch();
+}
+
+function renderHeader(){
+  const pro = profile.plan==="pro";
+  $("planBadge").textContent = pro ? "Pro plan" : `Free plan · ${watch.length} of 5 companies`;
+}
+
+function renderWatch(){
+  const mine = companies.filter(c => watch.includes(c.id));
+  const rest = companies.filter(c => !watch.includes(c.id));
+  $("addSel").innerHTML = rest.length ? rest.map(c=>`<option value="${c.id}">${esc(c.name)} (${esc(c.sector)})</option>`).join("") : `<option value="">All available companies added</option>`;
+  $("addBtn").disabled = !rest.length;
+  $("countNote").textContent = profile.plan==="pro" ? "Unlimited companies on Pro" : `${watch.length} of 5 free`;
+  $("cards").innerHTML = mine.length ? mine.map(c => `
+    <article class="card" style="display:flex;flex-direction:column;gap:10px">
+      <div><h2 style="font-size:21px">${esc(c.name)}</h2><span class="small">${esc(c.sector)}</span></div>
+      <div class="row" style="justify-content:space-between"><span class="pill ${esc(c.status)}">${esc(LABEL[c.status])}</span><span><span class="score">${Number(c.score)}</span><span class="small">/100</span></span></div>
+      <span class="${c.delta>=0?"up":"down"}">${c.delta>=0?"▲":"▼"} ${Math.abs(Number(c.delta))} this week</span>
+      <p style="margin:0;color:#374151;font-size:15px">${esc(c.summary)}</p>
+      <div class="row" style="margin-top:auto"><button data-open="${c.id}" style="flex:1">Open this week's brief</button><button data-remove="${c.id}" aria-label="Remove ${esc(c.name)}">Remove</button></div>
+    </article>`).join("") : `<div class="card"><h2 style="font-size:20px">No companies yet</h2><p class="small">Add up to 5 companies above to start tracking them.</p></div>`;
+}
+
+$("addBtn").onclick = async () => {
+  const id = Number($("addSel").value); if (!id) return;
+  $("addBtn").disabled = true;
+  const { error } = await sb.from("watchlist").insert({ user_id: user.id, company_id: id });
+  if (error) {
+    if (String(error.message).includes("FREE_LIMIT")) { flash("The free plan tracks 5 companies. Upgrade to Pro for unlimited.", "bad"); show("up"); }
+    else flash("Couldn't add that company. Please try again.", "bad");
+  } else { clearFlash(); watch.push(id); renderHeader(); }
+  renderWatch();
+};
+
+$("cards").onclick = async e => {
+  const o = e.target.closest("[data-open]"), r = e.target.closest("[data-remove]");
+  if (o) { sel = Number(o.dataset.open); show("brief"); }
+  if (r) {
+    const id = Number(r.dataset.remove);
+    await sb.from("watchlist").delete().eq("user_id", user.id).eq("company_id", id);
+    watch = watch.filter(x => x!==id); renderHeader(); renderWatch();
+  }
+};
+
+function renderBrief(){
+  const c = companies.find(x => x.id===sel) || companies.find(x => watch.includes(x.id));
+  if (!c) { $("briefOut").innerHTML = `<div class="card"><p>Add a company to your watchlist to see its weekly brief.</p></div>`; return; }
+  const li = a => (a||[]).map(x=>`<li>${esc(x)}</li>`).join("");
+  $("briefOut").innerHTML = `
+    <div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:24px">
+      <div><span class="small">Weekly brief · ${esc(c.sector)}</span><h1 style="margin-top:2px">${esc(c.name)}</h1></div>
+      <div style="text-align:right"><span class="score" style="font-size:44px">${Number(c.score)}</span><span class="small">/100</span>
+      <div><span class="pill ${esc(c.status)}">${esc(LABEL[c.status])}</span> <span class="${c.delta>=0?"up":"down"}">${c.delta>=0?"▲":"▼"} ${Math.abs(Number(c.delta))} this week</span></div></div>
+    </div>
+    <div class="plans">
+      <section class="card"><h2 style="font-size:20px;margin-bottom:10px">What changed this week</h2><ul style="padding-left:20px;display:grid;gap:8px;color:#374151">${li(c.changes)}</ul></section>
+      <section class="card"><h2 style="font-size:20px;margin-bottom:10px">Bring these up in your interview</h2><ol style="padding-left:20px;display:grid;gap:8px;color:#374151">${li(c.talking_points)}</ol></section>
+    </div>
+    <section class="card pro row" style="margin-top:16px;justify-content:space-between">
+      <div style="flex:1 1 360px"><h2 style="font-size:20px">Got an offer? Run the before-you-accept check</h2><p style="margin:4px 0 0;color:#d3d9e8">Layoff history, hiring momentum and red flags for ${esc(c.name)} in one report.</p></div>
+      <button data-view="up" style="background:#7d97ff;border:0;color:#0d1430">${profile.plan==="pro"?"Coming soon for Pro":"Unlock with Pro"}</button>
+    </section>
+    <p class="small" style="margin-top:16px">Sample brief while live news scoring is being connected.</p>`;
+}
+
+function renderUp(){
+  const pro = profile && profile.plan==="pro";
+  const u = new URL(PAYMENT_LINK);
+  u.searchParams.set("client_reference_id", user.id);
+  if (user.email) u.searchParams.set("prefilled_email", user.email);
+  $("buy").href = u.toString();
+  $("buy").classList.toggle("hidden", pro);
+  $("proNote").classList.toggle("hidden", !pro);
+  $("freeBtn").textContent = pro ? "Included with Pro" : "Your current plan";
+}
+
+$("checkForm").onsubmit = async e => {
+  e.preventDefault();
+  const btn = $("checkBtn"); btn.disabled = true; btn.textContent = "Checking…";
+  $("checkOut").innerHTML = "";
+  try {
+    const { data, error } = await sb.functions.invoke("check-listing", { body: { company: $("cCo").value, title: $("cTitle").value, url: $("cLink").value } });
+    if (error) {
+      let msg = "Something went wrong. Please try again.";
+      try { const j = await error.context.json(); msg = j.message || j.error || msg; if (j.error==="FREE_LIMIT") { flash(msg,"bad"); show("up"); return; } } catch {}
+      $("checkOut").innerHTML = `<p class="notice bad" style="margin-top:16px">${esc(msg)}</p>`; return;
+    }
+    const rows = data.rows.map(r => `<div class="check"><span style="font-weight:600">${esc(r.label)}</span><span style="font-weight:600;color:${r.ok?"var(--ok)":"var(--bad)"}">${r.ok?"✓":"✕"} ${esc(r.value)}</span></div>`).join("");
+    const sample = data.mode==="sample" ? `<p class="small" style="margin-top:12px">Live web search isn't switched on yet, so the careers-site and job-board results are a demo. The link check is real.</p>` : "";
+    $("checkOut").innerHTML = data.found ? `
+      <div class="result"><div class="head" style="background:var(--ok)"><h2 style="font-size:24px">Looks real: we found this job</h2><p>${esc(data.title)} at ${esc(data.company)} appears elsewhere online.</p></div>
+      <div class="body">${rows}<p style="margin:14px 0 0;color:#374151">Apply through the company's own careers site when you can.</p>${sample}</div></div>` : `
+      <div class="result"><div class="head" style="background:var(--bad)"><h2 style="font-size:24px">Warning: we couldn't find this job anywhere else</h2><p>There's a chance ${esc(data.title)} at ${esc(data.company)} is a fake or ghost listing. It isn't proof, but be careful before you spend time on it.</p></div>
+      <div class="body">${rows}<h3 style="font-size:16px;margin:16px 0 6px">Before you apply</h3><ul style="margin:0;padding-left:20px;color:#374151"><li>Search the company's careers page yourself for the exact title.</li><li>Ask the recruiter whether the role is actively being filled.</li><li>Never pay a fee or share bank details to apply.</li></ul>${sample}</div></div>`;
+  } finally { btn.disabled = false; btn.textContent = "Check this listing"; }
+};
+
+document.addEventListener("click", e => { const b = e.target.closest("[data-view]"); if (b && user) show(b.dataset.view); });
+
+$("authForm").onsubmit = async e => {
+  e.preventDefault();
+  $("authBtn").disabled = true;
+  const { error } = await sb.auth.signInWithOtp({ email: $("email").value.trim(), options: { emailRedirectTo: location.origin } });
+  $("authBtn").disabled = false;
+  $("authMsg").textContent = error ? "Couldn't send the link. Check the address and try again in a minute." : "Check your inbox for the sign-in link.";
+};
+$("signOut").onclick = async () => { await sb.auth.signOut(); };
+$("ctaBottom").onclick = () => { window.scrollTo({ top: 0, behavior: "smooth" }); $("email").focus({ preventScroll: true }); };
+
+async function onSession(session){
+  user = session?.user || null;
+  const inApp = !!user;
+  $("nav").classList.toggle("hidden", !inApp);
+  $("planBadge").classList.toggle("hidden", !inApp);
+  $("signOut").classList.toggle("hidden", !inApp);
+  if (!inApp) { show("auth"); return; }
+  await loadAll();
+  const q = new URLSearchParams(location.search);
+  if (q.get("upgraded")) {
+    flash("Payment received. Pro turns on within a few seconds.", "good");
+    history.replaceState(null, "", location.pathname);
+    for (let i=0; i<5 && profile.plan!=="pro"; i++) { await new Promise(r=>setTimeout(r,2000)); await loadAll(); }
+    if (profile.plan==="pro") flash("You're on Pro. Unlimited companies and checks are on.", "good");
+  }
+  if (view==="auth") view = "watch";
+  show(view);
+}
+sb.auth.onAuthStateChange((_e, s) => { onSession(s); });
+}
+</script>
+</body>
+</html>
