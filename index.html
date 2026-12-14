@@ -379,7 +379,7 @@ $("authForm").onsubmit = async e => {
   $("authBtn").disabled = true;
   const { error } = await sb.auth.signInWithOtp({ email: $("email").value.trim(), options: { emailRedirectTo: location.origin } });
   $("authBtn").disabled = false;
-  $("authMsg").textContent = error ? "Couldn't send the link. Check the address and try again in a minute." : "Check your inbox for the sign-in link.";
+  $("authMsg").textContent = !error ? "Check your inbox for the sign-in link. It works once, so use the newest email." : (error.status===429 || /rate limit/i.test(error.message||"")) ? "Too many sign-in emails were sent recently. Please wait a little while and try again, or use the newest link already in your inbox." : "Couldn't send the link. Check the address and try again in a minute.";
 };
 $("signOut").onclick = async () => { await sb.auth.signOut(); };
 $("ctaBottom").onclick = () => { window.scrollTo({ top: 0, behavior: "smooth" }); $("email").focus({ preventScroll: true }); };
